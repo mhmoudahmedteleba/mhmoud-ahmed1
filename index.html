@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>المنصة المتكاملة للكيمياء الكهربية</title>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+body{background:radial-gradient(circle at 50% 0%,#1e293b 0%,#050811 100%);color:#f8fafc;margin:0;padding:10px;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;max-width:1120px;width:100%;margin-bottom:8px}
+h1{margin:0;font-size:1.25rem;background:linear-gradient(90deg,#38bdf8,#c084fc,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.tabs,.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tbtn,.tool{background:#1e293b;border:1px solid #475569;color:#e2e8f0;padding:6px 11px;border-radius:7px;cursor:pointer;font-size:.8rem;font-weight:bold}
+.tbtn.active{background:linear-gradient(135deg,#38bdf8,#2563eb);color:#fff;border-color:#38bdf8}
+.tool.active{background:#10b981;color:#0f172a;border-color:#10b981}
+.lab{background:rgba(15,23,42,.92);border:1px solid rgba(148,163,184,.22);border-radius:16px;padding:12px;max-width:1120px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.8)}
+.mbar{background:rgba(99,102,241,.2);border:1px solid #6366f1;border-radius:9px;padding:8px 12px;margin-bottom:10px;display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.view{display:grid;grid-template-columns:1fr 260px;gap:10px;margin-bottom:10px}
+@media(max-width:920px){.view{grid-template-columns:1fr}}
+.stage{background:linear-gradient(180deg,#cbd5e1 0%,#94a3b8 76%,#334155 76%,#1e293b 100%);border-radius:10px;padding:4px;display:flex;justify-content:center;overflow-x:auto;border:2px solid #475569}
+.side{display:flex;flex-direction:column;gap:8px}
+.mcard{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.mtitle{font-size:.8rem;font-weight:bold;color:#38bdf8;border-bottom:1px solid #1e293b;padding-bottom:3px;display:flex;justify-content:space-between}
+.ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:10px}
+.card{background:#0f172a;border:1px solid #334155;padding:9px;border-radius:9px;display:flex;flex-direction:column;gap:5px}
+select{background:#1e293b;color:#fff;border:1px solid #475569;padding:6px;border-radius:6px;font-weight:bold;font-size:.84rem}
+label{font-size:.8rem;color:#cbd5e1;display:flex;justify-content:space-between}
+input[type="range"]{width:100%;accent-color:#38bdf8}
+button.act{padding:7px;border:none;border-radius:6px;font-weight:bold;font-size:.82rem;cursor:pointer;color:#fff}
+.on{background:#10b981}.off{background:#ef4444}.br{background:#3b82f6}.nobr{background:#475569}.rst{background:#f59e0b;color:#0f172a}
+.eqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:8px}
+.eq{padding:8px;border-radius:8px;border-right:4px solid;background:#0f172a;border-top:1px solid #1e293b}
+.ox{border-right-color:#ef4444}.rd{border-right-color:#10b981}.cl{border-right-color:#38bdf8}
+.ltr{direction:ltr;font-family:monospace;font-size:.9rem;font-weight:bold;color:#fff;margin-top:2px}
+.bdg{display:inline-block;padding:2px 7px;border-radius:4px;font-size:.74rem;font-weight:bold;color:#fff}
+.drow{display:flex;justify-content:space-between;font-size:.78rem;color:#94a3b8;font-family:monospace}
+@media print{body{background:#fff;color:#000}.ctrls,.tools,.tabs,.mbar{display:none!important}.eq{background:#f8fafc;color:#000}.ltr{color:#000}}
+</style>
+</head>
+<body>
+<header>
+<h1>⚗️ المنصة المتكاملة للكيمياء الكهربية</h1>
+<div class="tabs">
+<button class="tbtn active" onclick="setMode('galv',this)">🔋 الخلايا الجلفانية</button>
+<button class="tbtn" onclick="setMode('elec',this)">⚡ التحليل والطلاء</button>
+<button class="tbtn" onclick="setMode('miss',this)">🎯 تحديات المختبر (<span id="pts">0</span>)</button>
+</div>
+<div class="tools">
+<button id="btnZoom" class="tool active">🔬 المجهر</button>
+<button id="btnSnd" class="tool active">🔊 الصوت</button>
+<button onclick="window.print()" class="tool" style="background:#7c3aed;border-color:#7c3aed">📄 تقرير PDF</button>
+</div>
+</header>
+<div class="lab">
+<div id="mBar" class="mbar">
+<div><b style="color:#fde047" id="mTitle"></b> <span id="mDesc"></span></div>
+<div style="display:flex;gap:6px;align-items:center">
+<span id="mMsg" style="font-weight:bold;font-size:.82rem"></span>
+<button onclick="checkMission()" class="act on">✔️ تحقق</button>
+<button onclick="nextMission()" class="act br">التالي ➔</button>
+</div>
+</div>
+<div class="view">
+<div class="stage"><canvas id="cv" width="790" height="440"></canvas></div>
+<div class="side">
+<div class="mcard">
+<div class="mtitle"><span>🔬 المجهر الذري</span><span id="zoomLbl" style="color:#94a3b8">الأنود</span></div>
+<canvas id="zCv" width="240" height="135" style="background:#060911;border-radius:7px"></canvas>
+</div>
+<div class="mcard">
+<div class="mtitle"><span>📈 منحنى الجهد (EMF)</span><span id="gVal" style="color:#4ade80">1.10 V</span></div>
+<canvas id="gCv" width="240" height="105" style="background:#060911;border-radius:7px"></canvas>
+</div>
+<div class="mcard">
+<div class="mtitle"><span>📊 قياسات فاراداي</span></div>
+<div class="drow"><span>الشحنة (Q):</span><span id="qVal" style="color:#facc15">0 C</span></div>
+<div class="drow"><span>كتلة الأنود:</span><span id="mAnVal" style="color:#f87171">50.000 g</span></div>
+<div class="drow"><span>كتلة الكاثود:</span><span id="mCaVal" style="color:#4ade80">50.000 g</span></div>
+<div class="drow"><span>النوع:</span><span id="cellType" style="color:#38bdf8">جلفانية</span></div>
+</div>
+</div>
+</div>
+<div class="ctrls">
+<div class="card">
+<b style="color:#94a3b8;font-size:.84rem" id="lblL">نصف الخلية الأيسر (1)</b>
+<select id="sL"></select>
+<label>التركيز: <span id="vL" dir="ltr">1.0 M</span></label>
+<input type="range" id="rL" min="0.1" max="2.0" step="0.1" value="1.0">
+<div id="roleL"></div>
+</div>
+<div class="card">
+<b style="color:#94a3b8;font-size:.84rem" id="lblR">نصف الخلية الأيمن (2)</b>
+<select id="sR"></select>
+<label>التركيز: <span id="vR" dir="ltr">1.0 M</span></label>
+<input type="range" id="rR" min="0.1" max="2.0" step="0.1" value="1.0">
+<div id="roleR"></div>
+</div>
+<div class="card">
+<div id="batBox" style="display:none">
+<label style="color:#fde047;font-weight:bold">🔋 جهد البطارية: <span id="vBat" dir="ltr">2.5 V</span></label>
+<input type="range" id="rBat" min="0.0" max="6.0" step="0.1" value="2.5">
+</div>
+<label>سرعة الزمن: <span id="vSpd" dir="ltr">4x</span></label>
+<input type="range" id="rSpd" min="1" max="15" step="1" value="4">
+<button id="bSw" class="act on">⚡ الدائرة: مغلقة</button>
+<button id="bBr" class="act br">🧪 القنطرة: متصلة</button>
+<button id="bRs" class="act rst">🔄 أقطاب جديدة (50g)</button>
+</div>
+</div>
+<div class="eqs">
+<div class="eq ox"><b style="color:#f87171">الأكسدة (الأنود)</b><div id="dOx" style="font-size:.76rem;color:#94a3b8"></div><div id="eOx" class="ltr"></div></div>
+<div class="eq rd"><b style="color:#34d399">الاختزال (الكاثود)</b><div id="dRd" style="font-size:.76rem;color:#94a3b8"></div><div id="eRd" class="ltr"></div></div>
+<div class="eq cl"><b style="color:#38bdf8">التفاعل الكلي والرمز الاصطلاحي</b><div id="eTt" class="ltr"></div><div id="eNt" class="ltr" style="color:#fde047"></div></div>
+</div>
+</div>
+<script>
+const M={
+Li:{n:'ليثيوم Li',s:'Li',i:'Li⁺',v:1,E:-3.04,aw:6.94,m1:'#94a3b8',m2:'#f8fafc',m3:'#64748b',sc:'rgba(241,245,249,.42)',ic:'#475569'},
+Mg:{n:'ماغنيسيوم Mg',s:'Mg',i:'Mg²⁺',v:2,E:-2.37,aw:24.31,m1:'#64748b',m2:'#e2e8f0',m3:'#475569',sc:'rgba(226,232,240,.36)',ic:'#334155'},
+Al:{n:'ألومنيوم Al',s:'Al',i:'Al³⁺',v:3,E:-1.66,aw:26.98,m1:'#94a3b8',m2:'#ffffff',m3:'#64748b',sc:'rgba(241,245,249,.36)',ic:'#475569'},
+Zn:{n:'خارصين Zn',s:'Zn',i:'Zn²⁺',v:2,E:-0.76,aw:65.38,m1:'#52525b',m2:'#d4d4d8',m3:'#3f3f46',sc:'rgba(203,213,225,.36)',ic:'#3f3f46'},
+Fe:{n:'حديد Fe',s:'Fe',i:'Fe²⁺',v:2,E:-0.44,aw:55.85,m1:'#44403c',m2:'#a8a29e',m3:'#292524',sc:'rgba(134,239,172,.4)',ic:'#15803d'},
+Ni:{n:'نيكل Ni',s:'Ni',i:'Ni²⁺',v:2,E:-0.25,aw:58.69,m1:'#78716c',m2:'#e7e5e4',m3:'#57534e',sc:'rgba(74,222,128,.48)',ic:'#16a34a'},
+Sn:{n:'قصدير Sn',s:'Sn',i:'Sn²⁺',v:2,E:-0.14,aw:118.71,m1:'#71717a',m2:'#f4f4f5',m3:'#52525b',sc:'rgba(228,228,231,.36)',ic:'#52525b'},
+H2:{n:'هيدروجين SHE',s:'Pt,H₂',i:'H⁺',v:1,E:0.00,aw:1.008,m1:'#334155',m2:'#94a3b8',m3:'#1e293b',sc:'rgba(224,242,254,.45)',ic:'#0284c7',gas:true},
+Cu:{n:'نحاس Cu',s:'Cu',i:'Cu²⁺',v:2,E:+0.34,aw:63.55,m1:'#9a3412',m2:'#fb923c',m3:'#7c2d12',sc:'rgba(37,99,235,.55)',ic:'#1d4ed8'},
+Ag:{n:'فضة Ag',s:'Ag',i:'Ag⁺',v:1,E:+0.80,aw:107.87,m1:'#cbd5e1',m2:'#ffffff',m3:'#94a3b8',sc:'rgba(248,250,252,.36)',ic:'#475569'}
+};
+const MS=[
+{t:'خلية بجهد 1.56V',d:'كوّن خلية جلفانية تعطي جهداً 1.56 V عند تركيز 1.0 M.',chk:s=>mode!=='elec'&&Math.abs(s.emf-1.56)<0.03},
+{t:'أقصى جهد ممكن',d:'اختر أفضل زوج من الأقطاب للحصول على جهد أكبر من 3.80 V.',chk:s=>mode!=='elec'&&s.emf>3.80},
+{t:'خلية تركيز',d:'استخدم قطبين من النحاس (Cu) لتوليد تيار عبر فرق التركيز.',chk:s=>mode!=='elec'&&s.mL.s==='Cu'&&s.mR.s==='Cu'&&s.emf>0.01},
+{t:'الطلاء بالفضة',d:'في وضع التحليل الكهربي: اطلِ الحديد (يسار) بالفضة (يمين) بجهد بطارية > 1.5V.',chk:s=>mode==='elec'&&s.mL.s==='Fe'&&s.mR.s==='Ag'&&s.emf>0.2},
+{t:'جهد النيكل القياسي',d:'استخدم قطب الهيدروجين (SHE) لقياس جهد النيكل (Ni) عند 1.0 M.',chk:s=>mode!=='elec'&&((s.mL.s==='Ni'&&s.mR.gas)||(s.mR.s==='Ni'&&s.mL.gas))&&Math.abs(s.emf-0.25)<0.02}
+];
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),zCv=document.getElementById('zCv'),zx=zCv.getContext('2d'),gCv=document.getElementById('gCv'),gx=gCv.getContext('2d');
+const sL=document.getElementById('sL'),sR=document.getElementById('sR'),rL=document.getElementById('rL'),rR=document.getElementById('rR');
+const vL=document.getElementById('vL'),vR=document.getElementById('vR'),rSpd=document.getElementById('rSpd'),vSpd=document.getElementById('vSpd');
+const rBat=document.getElementById('rBat'),vBat=document.getElementById('vBat'),bSw=document.getElementById('bSw'),bBr=document.getElementById('bBr');
+let mode='galv',mIdx=0,score=0,closed=true,bridge=true,soundOn=true,zoomAnode=true,prog=0,fall=null;
+let el=new Array(),iL=new Array(),iR=new Array(),slt=new Array(),sludge=new Array(),deps=new Array(),bubs=new Array(),hist=new Array();
+const actx=new (window.AudioContext||window.webkitAudioContext)();
+function beep(f,d,v=.07){if(!soundOn)return;try{if(actx.state==='suspended')actx.resume();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);}catch(e){}}
+Object.keys(M).forEach(k=>{let t=`${M[k].n} (${M[k].E>0?'+':''}${M[k].E.toFixed(2)}V)`;sL.add(new Option(t,k));sR.add(new Option(t,k));});
+sL.value='Zn';sR.value='Cu';
+const gcd=(a,b)=>b?gcd(b,a%b):a,lcm=(a,b)=>(a*b)/gcd(a,b);
+function setMode(m,b){
+mode=m;document.querySelectorAll('.tbtn').forEach(btn=>btn.classList.remove('active'));b.classList.add('active');
+document.getElementById('batBox').style.display=m==='elec'?'block':'none';
+document.getElementById('mBar').style.display=m==='miss'?'flex':'none';
+if(m==='elec'){sL.value='Fe';sR.value='Cu';document.getElementById('lblL').textContent='المهبط / الجسم المراد طلاؤه (-)';document.getElementById('lblR').textContent='المصعد / فلز الطلاء (+)';}
+else{document.getElementById('lblL').textContent='نصف الخلية الأيسر (1)';document.getElementById('lblR').textContent='نصف الخلية الأيمن (2)';}
+if(m==='miss')loadM();beep(580,.08);init();
+}
+function loadM(){const ms=MS[mIdx];document.getElementById('mTitle').textContent=`المهمة (${mIdx+1}/${MS.length}): ${ms.t} —`;document.getElementById('mDesc').textContent=ms.d;document.getElementById('mMsg').textContent='';}
+function checkMission(){if(MS[mIdx].chk(state())){score+=20;document.getElementById('pts').textContent=score;document.getElementById('mMsg').innerHTML='<span style="color:#4ade80">🎉 +20 نقطة</span>';beep(880,.18);}else{document.getElementById('mMsg').innerHTML='<span style="color:#f87171">❌ حاول مجدداً</span>';beep(220,.2);}}
+function nextMission(){mIdx=(mIdx+1)%MS.length;loadM();}
+function init(){
+prog=0;sludge=new Array();bubs=new Array();hist=new Array();fall=null;
+deps=Array.from({length:70},()=>({dx:(Math.random()-.5)*46,dy:90+Math.random()*105,r:2+Math.random()*3.5,th:Math.random()*100}));
+el=Array.from({length:16},(_,i)=>({p:i/16}));
+iL=Array.from({length:7},()=>({x:115+Math.random()*135,y:245+Math.random()*100,vx:(Math.random()-.5)*1.1,vy:(Math.random()-.5)*1.1}));
+iR=Array.from({length:7},()=>({x:535+Math.random()*135,y:245+Math.random()*100,vx:(Math.random()-.5)*1.1,vy:(Math.random()-.5)*1.1}));
+slt=new Array();for(let i=0;i<6;i++)slt.push({t:'K+',p:i/6},{t:'NO3-',p:i/6});upEq();
+}
+function state(){
+const mL=M[sL.value],mR=M[sR.value],cL=+rL.value,cR=+rR.value;
+if(mode==='elec'){
+const an=mR,ca=mL,nT=lcm(an.v,ca.v),netV=(+rBat.value)+(ca.E-an.E);
+return{dir:-1,emf:(netV<=0||!closed||!bridge||prog>=100)?0:netV,mL,mR,an,ca,cA:cR,cC:cL,nT,lAn:false,isElec:true};
+}
+if(mL.s===mR.s&&cL===cR)return{dir:0,emf:0,mL,mR};
+let lAn=mL.s===mR.s?cL<cR:mL.E<mR.E;
+const an=lAn?mL:mR,ca=lAn?mR:mL,cA=Math.max(.01,(lAn?cL:cR)+prog*.004),cC=Math.max(.01,(lAn?cR:cL)-prog*.006),nT=lcm(an.v,ca.v);
+let emf=(ca.E-an.E)-(.0592/nT)*Math.log10(Math.pow(cA,nT/an.v)/Math.pow(cC,nT/ca.v));
+if(emf<=0||!closed||!bridge||prog>=100)emf=0;
+return{dir:lAn?1:-1,emf,mL,mR,an,ca,cA,cC,nT,lAn,isElec:false};
+}
+function upEq(){
+const st=state(),rl=document.getElementById('roleL'),rr=document.getElementById('roleR');
+document.getElementById('gVal').textContent=st.emf.toFixed(2)+' V';
+document.getElementById('cellType').textContent=st.isElec?'إلكتروليتية':'جلفانية';
+if(!st.dir){rl.innerHTML=rr.innerHTML='<span class="bdg" style="background:#475569">متعادل</span>';document.getElementById('dOx').textContent='اختر قطبين مختلفين';document.getElementById('eOx').textContent=document.getElementById('eRd').textContent=document.getElementById('eNt').textContent='--';document.getElementById('eTt').textContent='EMF = 0.00 V';return;}
+const rem=Math.max(0,Math.round(100-prog));
+if(st.isElec){rl.innerHTML='<span class="bdg" style="background:#10b981">كاثود (-) يُطلى</span>';rr.innerHTML=`<span class="bdg" style="background:#ef4444">أنود (+) | ${rem}%</span>`;}
+else{rl.innerHTML=st.lAn?`<span class="bdg" style="background:#ef4444">أنود (-) | ${rem}%</span>`:'<span class="bdg" style="background:#10b981">كاثود (+)</span>';rr.innerHTML=!st.lAn?`<span class="bdg" style="background:#ef4444">أنود (-) | ${rem}%</span>`:'<span class="bdg" style="background:#10b981">كاثود (+)</span>';}
+const kA=st.nT/st.an.v,kC=st.nT/st.ca.v,pA=kA>1?kA:'',pC=kC>1?kC:'';
+document.getElementById('dOx').textContent=`يتآكل ${st.an.n}:`;
+document.getElementById('eOx').textContent=st.an.gas?`${st.nT}H₂ ➔ ${st.nT*2}H⁺ + ${st.nT*2}e⁻`:`${pA}${st.an.s} ➔ ${pA}${st.an.i} + ${st.nT}e⁻`;
+document.getElementById('dRd').textContent=st.isElec?`طلاء ${st.ca.n}:`:`يترسب ${st.ca.n}:`;
+document.getElementById('eRd').textContent=st.ca.gas?`${st.nT*2}H⁺ + ${st.nT*2}e⁻ ➔ ${st.nT}H₂`:`${pC}${st.ca.i} + ${st.nT}e⁻ ➔ ${pC}${st.ca.s}`;
+document.getElementById('eTt').textContent=`${pA}${st.an.s} + ${pC}${st.ca.i} ➔ ${pA}${st.an.i} + ${pC}${st.ca.s}`;
+document.getElementById('eNt').textContent=`${st.an.s}|${st.an.i}(${st.cA.toFixed(1)}M)||${st.ca.i}(${st.cC.toFixed(1)}M)|${st.ca.s}`;
+const anM=st.an.gas?50:Math.max(0,50-(prog/100)*32),mol=(50-anM)/st.an.aw,caG=st.ca.gas?0:mol*(st.an.v/st.ca.v)*st.ca.aw;
+document.getElementById('qVal').textContent=(mol*st.an.v*96485).toFixed(0)+' C';
+document.getElementById('mAnVal').textContent=anM.toFixed(3)+' g';
+document.getElementById('mCaVal').textContent=(50+caG).toFixed(3)+' g';
+}
+function scale(cx,y,m,c){x.fillStyle='#334155';x.beginPath();x.roundRect(cx-80,y,160,32,6);x.fill();x.fillStyle='#0f172a';x.fillRect(cx-58,y+5,116,21);x.fillStyle=c;x.font='bold 13px Consolas';x.textAlign='center';x.fillText(m+' g',cx,y+20);}
+function elec(cx,y,w,h,m,isA,p,cm){
+const g=x.createLinearGradient(cx-w/2,y,cx+w/2,y);g.addColorStop(0,m.m1);g.addColorStop(.35,m.m2);g.addColorStop(1,m.m3);
+x.fillStyle=g;x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=1.5;const sY=y+86;
+if(m.gas){x.fillStyle='#475569';x.fillRect(cx-4,y,8,h-20);x.fillStyle=g;x.fillRect(cx-15,y+h-52,30,42);x.strokeRect(cx-15,y+h-52,30,42);x.strokeStyle='rgba(255,255,255,.5)';x.strokeRect(cx-22,y+44,44,h-34);}
+else if(isA){
+x.beginPath();x.roundRect(cx-w/2,y,w,87,3);x.fill();x.stroke();
+if(p<100){
+const r=1-(p/100),sH=(h-86)*Math.pow(r,.65),cW=Math.max(2,w*Math.pow(r,.75));
+x.beginPath();x.moveTo(cx-cW/2,sY);
+for(let i=1;i<=10;i++)x.lineTo(cx-cW/2+(p>2?Math.sin(i*2.4+p*.15)*4*r:0),sY+(sH/10)*i);
+for(let i=10;i>=1;i--)x.lineTo(cx+cW/2-(p>2?Math.cos(i*2.8+p*.15)*4*r:0),sY+(sH/10)*i);
+x.closePath();x.fill();x.stroke();
+}else{x.beginPath();x.moveTo(cx-w/2,sY);x.lineTo(cx-w/4,sY+6);x.lineTo(cx,sY+2);x.lineTo(cx+w/4,sY+7);x.lineTo(cx+w/2,sY);x.closePath();x.fill();x.stroke();}
+}else{
+x.beginPath();x.roundRect(cx-w/2,y,w,h,4);x.fill();x.stroke();
+if(p>1){const c=cm||m,dW=w+(p/100)*20,dg=x.createLinearGradient(cx-dW/2,sY,cx+dW/2,sY);dg.addColorStop(0,c.m3);dg.addColorStop(.4,c.m2);dg.addColorStop(1,c.m1);x.fillStyle=dg;x.beginPath();x.roundRect(cx-dW/2,sY,dW,h-84,6);x.fill();x.stroke();deps.forEach(d=>{if(p>=d.th){x.fillStyle=c.m2;x.beginPath();x.arc(cx+d.dx*(dW/55),y+d.dy,d.r*(.6+p/150),0,6.28);x.fill();}});}
+}
+x.fillStyle='#0f172a';x.font='bold 14px Arial';x.textAlign='center';x.fillText(m.s,cx,y+36);
+x.fillStyle='#475569';x.fillRect(cx-8,y-14,16,18);x.fillStyle=isA?'#1e293b':'#dc2626';x.fillRect(cx-6,y-25,12,13);
+}
+function beaker(bx,by,bw,bh,col,lbl){
+x.fillStyle=col;x.fillRect(bx+3,by+34,bw-6,bh-37);x.beginPath();x.ellipse(bx+bw/2,by+34,bw/2-3,7,0,0,6.28);x.fill();
+x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3;x.beginPath();x.moveTo(bx-4,by);x.lineTo(bx,by+12);x.lineTo(bx,by+bh-6);x.quadraticCurveTo(bx,by+bh,bx+8,by+bh);x.lineTo(bx+bw-8,by+bh);x.quadraticCurveTo(bx+bw,by+bh,bx+bw,by+bh-6);x.lineTo(bx+bw,by+12);x.lineTo(bx+bw+4,by);x.stroke();
+x.fillStyle='#0f172a';x.font='bold 13px Tahoma';x.textAlign='center';x.fillText(lbl,bx+bw/2,by+bh+48);
+}
+function microAndGraph(st){
+zx.clearRect(0,0,240,135);gx.clearRect(0,0,240,105);const t=Date.now()*.003,on=st.emf>0;
+if(st.dir){
+const m=zoomAnode?st.an:st.ca;document.getElementById('zoomLbl').textContent=zoomAnode?`الأنود (${m.s})`:`الكاثود (${m.s})`;
+zx.fillStyle=m.sc;zx.fillRect(80,0,160,135);
+for(let r=0;r<5;r++)for(let c=0;c<3;c++){zx.fillStyle=m.m2;zx.beginPath();zx.arc(18+c*23,15+r*25,10,0,6.28);zx.fill();zx.fillStyle='#0f172a';zx.font='bold 8px Arial';zx.textAlign='center';zx.fillText(m.s,18+c*23,18+r*25);}
+if(on){let ph=(t%1),ax=zoomAnode?70+ph*105:175-ph*105,ay=67+Math.sin(ph*6)*10;zx.fillStyle=m.ic;zx.beginPath();zx.arc(ax,ay,11,0,6.28);zx.fill();zx.fillStyle='#fff';zx.fillText(m.i,ax,ay+3);let ex=zoomAnode?70-ph*55:15+ph*55;zx.fillStyle='#facc15';zx.beginPath();zx.arc(ex,36,6,0,6.28);zx.fill();zx.fillStyle='#000';zx.fillText('e⁻',ex,39);}
+}
+gx.strokeStyle='#1e293b';for(let y=20;y<105;y+=25){gx.beginPath();gx.moveTo(0,y);gx.lineTo(240,y);gx.stroke();}
+if(hist.length>1){gx.strokeStyle='#4ade80';gx.lineWidth=2.5;gx.beginPath();hist.forEach((v,i)=>{let px=(i/120)*240,py=96-(v/6)*86;i===0?gx.moveTo(px,py):gx.lineTo(px,py);});gx.stroke();}
+}
+function scale(cx,y,m,c){x.fillStyle='#334155';x.beginPath();x.roundRect(cx-80,y,160,32,6);x.fill();x.fillStyle='#0f172a';x.fillRect(cx-58,y+5,116,21);x.fillStyle=c;x.font='bold 13px Consolas';x.textAlign='center';x.fillText(m+' g',cx,y+20);}
+function elec(cx,y,w,h,m,isA,p,cm){
+const g=x.createLinearGradient(cx-w/2,y,cx+w/2,y);g.addColorStop(0,m.m1);g.addColorStop(.35,m.m2);g.addColorStop(1,m.m3);
+x.fillStyle=g;x.strokeStyle='rgba(0,0,0,.5)';x.lineWidth=1.5;const sY=y+86;
+if(m.gas){x.fillStyle='#475569';x.fillRect(cx-4,y,8,h-20);x.fillStyle=g;x.fillRect(cx-15,y+h-52,30,42);x.strokeRect(cx-15,y+h-52,30,42);x.strokeStyle='rgba(255,255,255,.5)';x.strokeRect(cx-22,y+44,44,h-34);}
+else if(isA){
+x.beginPath();x.roundRect(cx-w/2,y,w,87,3);x.fill();x.stroke();
+if(p<100){
+const r=1-(p/100),sH=(h-86)*Math.pow(r,.65),cW=Math.max(2,w*Math.pow(r,.75));
+x.beginPath();x.moveTo(cx-cW/2,sY);
+for(let i=1;i<=10;i++)x.lineTo(cx-cW/2+(p>2?Math.sin(i*2.4+p*.15)*4*r:0),sY+(sH/10)*i);
+for(let i=10;i>=1;i--)x.lineTo(cx+cW/2-(p>2?Math.cos(i*2.8+p*.15)*4*r:0),sY+(sH/10)*i);
+x.closePath();x.fill();x.stroke();
+}else{x.beginPath();x.moveTo(cx-w/2,sY);x.lineTo(cx-w/4,sY+6);x.lineTo(cx,sY+2);x.lineTo(cx+w/4,sY+7);x.lineTo(cx+w/2,sY);x.closePath();x.fill();x.stroke();}
+}else{
+x.beginPath();x.roundRect(cx-w/2,y,w,h,4);x.fill();x.stroke();
+if(p>1){const c=cm||m,dW=w+(p/100)*20,dg=x.createLinearGradient(cx-dW/2,sY,cx+dW/2,sY);dg.addColorStop(0,c.m3);dg.addColorStop(.4,c.m2);dg.addColorStop(1,c.m1);x.fillStyle=dg;x.beginPath();x.roundRect(cx-dW/2,sY,dW,h-84,6);x.fill();x.stroke();deps.forEach(d=>{if(p>=d.th){x.fillStyle=c.m2;x.beginPath();x.arc(cx+d.dx*(dW/55),y+d.dy,d.r*(.6+p/150),0,6.28);x.fill();}});}
+}
+x.fillStyle='#0f172a';x.font='bold 14px Arial';x.textAlign='center';x.fillText(m.s,cx,y+36);
+x.fillStyle='#475569';x.fillRect(cx-8,y-14,16,18);x.fillStyle=isA?'#1e293b':'#dc2626';x.fillRect(cx-6,y-25,12,13);
+}
+function beaker(bx,by,bw,bh,col,lbl){
+x.fillStyle=col;x.fillRect(bx+3,by+34,bw-6,bh-37);x.beginPath();x.ellipse(bx+bw/2,by+34,bw/2-3,7,0,0,6.28);x.fill();
+x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3;x.beginPath();x.moveTo(bx-4,by);x.lineTo(bx,by+12);x.lineTo(bx,by+bh-6);x.quadraticCurveTo(bx,by+bh,bx+8,by+bh);x.lineTo(bx+bw-8,by+bh);x.quadraticCurveTo(bx+bw,by+bh,bx+bw,by+bh-6);x.lineTo(bx+bw,by+12);x.lineTo(bx+bw+4,by);x.stroke();
+x.fillStyle='#0f172a';x.font='bold 13px Tahoma';x.textAlign='center';x.fillText(lbl,bx+bw/2,by+bh+48);
+}
+function microAndGraph(st){
+zx.clearRect(0,0,240,135);gx.clearRect(0,0,240,105);const t=Date.now()*.003,on=st.emf>0;
+if(st.dir){
+const m=zoomAnode?st.an:st.ca;document.getElementById('zoomLbl').textContent=zoomAnode?`الأنود (${m.s})`:`الكاثود (${m.s})`;
+zx.fillStyle=m.sc;zx.fillRect(80,0,160,135);
+for(let r=0;r<5;r++)for(let c=0;c<3;c++){zx.fillStyle=m.m2;zx.beginPath();zx.arc(18+c*23,15+r*25,10,0,6.28);zx.fill();zx.fillStyle='#0f172a';zx.font='bold 8px Arial';zx.textAlign='center';zx.fillText(m.s,18+c*23,18+r*25);}
+if(on){let ph=(t%1),ax=zoomAnode?70+ph*105:175-ph*105,ay=67+Math.sin(ph*6)*10;zx.fillStyle=m.ic;zx.beginPath();zx.arc(ax,ay,11,0,6.28);zx.fill();zx.fillStyle='#fff';zx.fillText(m.i,ax,ay+3);let ex=zoomAnode?70-ph*55:15+ph*55;zx.fillStyle='#facc15';zx.beginPath();zx.arc(ex,36,6,0,6.28);zx.fill();zx.fillStyle='#000';zx.fillText('e⁻',ex,39);}
+}
+gx.strokeStyle='#1e293b';for(let y=20;y<105;y+=25){gx.beginPath();gx.moveTo(0,y);gx.lineTo(240,y);gx.stroke();}
+if(hist.length>1){gx.strokeStyle='#4ade80';gx.lineWidth=2.5;gx.beginPath();hist.forEach((v,i)=>{let px=(i/120)*240,py=96-(v/6)*86;i===0?gx.moveTo(px,py):gx.lineTo(px,py);});gx.stroke();}
+}
+const wPt=(t,d)=>{let p=d===1?t:1-t;return p<.22?{x:175,y:118-(p/.22)*60}:p<.78?{x:175+((p-.22)/.56)*440,y:58}:{x:615,y:58+((p-.78)/.22)*60}};
+const bPt=(t,r)=>{let p=r?t:1-t;return p<.3?{x:255,y:270-(p/.3)*105}:p<.7?{x:255+((p-.3)/.4)*280,y:165}:{x:535,y:165+((p-.7)/.3)*105}};
+function loop(){
+x.clearRect(0,0,790,440);const st=state(),on=st.emf>0,spd=+rSpd.value;
+if(on){
+let prev=prog;prog=Math.min(100,prog+0.014*Math.min(4,st.emf)*spd);upEq();
+if(prev<100&&prog>=100){beep(180,.35,.15);fall={x:st.lAn?175:615,y:240,vy:1.5};}
+if(Math.random()<0.15*spd&&sludge.length<80)sludge.push({x:(st.lAn?175:615)+(Math.random()-.5)*22,y:235+Math.random()*80,vy:.7,c:st.an.m3});
+if((st.an.gas||st.ca.gas)&&Math.random()<0.25*spd)bubs.push({x:(st.an.gas?(st.lAn?175:615):(!st.lAn?175:615))+(Math.random()-.5)*18,y:320,vy:1.3});
+if(Math.random()<0.2)hist.push(st.emf);if(hist.length>120)hist.shift();
+}else if(hist.length<120&&Math.random()<0.1)hist.push(st.emf);
+beaker(95,190,185,165,st.isElec?st.mR.sc:st.mL.sc,st.isElec?`محلول طلاء ${st.mR.i}`:`محلول ${st.mL.i}`);
+beaker(510,190,185,165,st.mR.sc,`محلول ${st.mR.i}`);
+sludge.forEach(s=>{if(s.y<350)s.y+=s.vy;x.fillStyle=s.c;x.beginPath();x.arc(s.x,s.y,2,0,6.28);x.fill();});
+if(fall){if(fall.y<344)fall.y+=fall.vy;x.fillStyle=st.an.m1;x.fillRect(fall.x-8,fall.y,16,8);}
+elec(175,140,36,190,st.mL,st.dir===0?true:st.lAn,st.dir===0?0:prog,st.isElec?st.mR:null);
+elec(615,140,36,190,st.mR,st.dir===0?false:!st.lAn,st.dir===0?0:prog,null);
+bubs.forEach((b,i)=>{b.y-=b.vy;x.strokeStyle='#fff';x.beginPath();x.arc(b.x,b.y,3,0,6.28);x.stroke();if(b.y<225)bubs.splice(i,1);});
+const mLVal=document.getElementById('mAnVal').textContent.replace(' g',''),mRVal=document.getElementById('mCaVal').textContent.replace(' g','');
+scale(188,358,st.dir===0?'50.000':(st.lAn?mLVal:mRVal),st.lAn?'#f87171':'#4ade80');
+scale(602,358,st.dir===0?'50.000':(!st.lAn?mLVal:mRVal),!st.lAn?'#f87171':'#4ade80');
+if(st.dir){
+x.font='bold 13px Tahoma';x.textAlign='center';
+x.fillStyle=st.lAn?'#dc2626':'#059669';x.fillText(st.isElec?'كاثود (-) يُطلى':(st.lAn?'أنود (-) مصعد':'كاثود (+) مهبط'),175,105);
+x.fillStyle=!st.lAn?'#dc2626':'#059669';x.fillText(st.isElec?'أنود (+) مصدر الطلاء':(!st.lAn?'أنود (-) مصعد':'كاثود (+) مهبط'),615,105);
+}
+if(prog>=100&&st.dir!==0){x.fillStyle='#dc2626';x.font='bold 14px Tahoma';x.textAlign='center';x.fillText('⚠️ استُهلك الأنود بالكامل وانقطعت الدائرة!',395,25);}
+if(bridge){
+x.save();x.strokeStyle='rgba(255,255,255,.78)';x.lineWidth=28;x.lineCap='round';x.lineJoin='round';
+x.beginPath();x.moveTo(255,270);x.lineTo(255,165);x.lineTo(535,165);x.lineTo(535,270);x.stroke();
+x.strokeStyle='rgba(148,163,184,.85)';x.lineWidth=2;x.stroke();x.fillStyle='#f8fafc';x.fillRect(241,263,28,11);x.fillRect(521,263,28,11);
+x.fillStyle='#0f172a';x.font='bold 12px Tahoma';x.textAlign='center';x.fillText('قنطرة ملحية (KNO₃)',395,142);x.restore();
+slt.forEach(s=>{if(on){s.p+=.0012*Math.min(3,st.emf)*spd;if(s.p>1)s.p=0;}const pt=bPt(s.p,s.t==='K+'?st.lAn:!st.lAn);x.beginPath();x.arc(pt.x,pt.y,9.5,0,6.28);x.fillStyle=s.t==='K+'?'#7c3aed':'#ea580c';x.fill();x.fillStyle='#fff';x.font='bold 8px Arial';x.textAlign='center';x.fillText(s.t==='K+'?'K⁺':'NO₃⁻',pt.x,pt.y+3);});
+}
+x.strokeStyle='#1e293b';x.lineWidth=4;x.beginPath();x.moveTo(175,115);x.lineTo(175,58);x.lineTo(270,58);x.lineTo(closed?315:310,closed?58:30);x.stroke();
+x.strokeStyle='#dc2626';x.beginPath();x.moveTo(315,58);x.lineTo(615,58);x.lineTo(615,115);x.stroke();
+x.fillStyle='#f59e0b';x.beginPath();x.arc(270,58,5,0,6.28);x.fill();x.beginPath();x.arc(315,58,5,0,6.28);x.fill();
+x.fillStyle='#0f172a';x.beginPath();x.roundRect(350,34,115,46,8);x.fill();x.strokeStyle=st.isElec?'#f59e0b':'#38bdf8';x.lineWidth=2.5;x.stroke();
+x.fillStyle=on?'#4ade80':'#ef4444';x.font='bold 16px Consolas';x.textAlign='center';x.fillText((st.isElec?'BAT ':'')+st.emf.toFixed(2)+'V',407,63);
+if(on){
+el.forEach(e=>{e.p+=.0018*Math.min(3,st.emf)*spd;if(e.p>1)e.p=0;const pt=wPt(e.p,st.dir);x.fillStyle='#facc15';x.beginPath();x.arc(pt.x,pt.y,6,0,6.28);x.fill();x.fillStyle='#000';x.font='bold 9px Arial';x.fillText('e⁻',pt.x,pt.y+3);});
+x.fillStyle='#be185d';x.font='bold 12px Tahoma';x.fillText(st.dir===1?'سريان الإلكترونات ➔':'⬅ سريان الإلكترونات',540,42);
+}
+iL.forEach(i=>{i.x+=i.vx;i.y+=i.vy;if(i.x<110||i.x>260)i.vx*=-1;if(i.y<235||i.y>340)i.vy*=-1;x.fillStyle=(st.isElec?st.mR:st.mL).ic;x.beginPath();x.arc(i.x,i.y,10.5,0,6.28);x.fill();x.fillStyle='#fff';x.font='bold 9px Arial';x.textAlign='center';x.fillText((st.isElec?st.mR:st.mL).i,i.x,i.y+3);});
+iR.forEach(i=>{i.x+=i.vx;i.y+=i.vy;if(i.x<525||i.x>675)i.vx*=-1;if(i.y<235||i.y>340)i.vy*=-1;x.fillStyle=st.mR.ic;x.beginPath();x.arc(i.x,i.y,10.5,0,6.28);x.fill();x.fillStyle='#fff';x.font='bold 9px Arial';x.textAlign='center';x.fillText(st.mR.i,i.x,i.y+3);});
+microAndGraph(st);requestAnimationFrame(loop);
+}
+sL.onchange=sR.onchange=()=>{beep(520,.08);init();};
+rL.oninput=()=>{vL.textContent=(+rL.value).toFixed(1)+' M';upEq();};
+rR.oninput=()=>{vR.textContent=(+rR.value).toFixed(1)+' M';upEq();};
+rBat.oninput=()=>{vBat.textContent=(+rBat.value).toFixed(1)+' V';upEq();};
+rSpd.oninput=()=>{vSpd.textContent=rSpd.value+'x';};
+bSw.onclick=()=>{closed=!closed;beep(closed?650:320,.1);bSw.textContent=closed?'⚡ الدائرة: مغلقة':'❌ الدائرة: مفتوحة';bSw.className=closed?'act on':'act off';};
+bBr.onclick=()=>{bridge=!bridge;beep(440,.1);bBr.textContent=bridge?'🧪 القنطرة: متصلة':'🚫 القنطرة: منزوعة';bBr.className=bridge?'act br':'act nobr';};
+document.getElementById('btnZoom').onclick=()=>{zoomAnode=!zoomAnode;beep(600,.06);};
+document.getElementById('btnSnd').onclick=(e)=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊 الصوت':'🔇 مكتوم';e.target.classList.toggle('active',soundOn);};
+document.getElementById('bRs').onclick=()=>{beep(700,.12);init();};
+init();loop();
+</script>
+</body>
+</html>
